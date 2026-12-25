@@ -4,7 +4,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY tsconfig.json ./
-COPY src ./src
+COPY frontend/src ./frontend/src
 RUN npm run build
 
 # Production stage: run the app

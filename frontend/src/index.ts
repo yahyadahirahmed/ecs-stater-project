@@ -3,6 +3,7 @@ import { page } from "./page";
 
 const app = express();
 const port = Number(process.env.PORT ?? 8080);
+const backendUrl = process.env.BACKEND_URL ?? "http://localhost:8081";
 
 // The load balancer calls this to decide whether the container is healthy
 app.get("/health", (_req: Request, res: Response) => {
@@ -17,6 +18,20 @@ app.get("/", (req: Request, res: Response) => {
     return;
   }
   res.json({ version: process.env.APP_VERSION ?? "local" });
+});
+
+// Passes the name form on to the backend, so the browser only ever talks to this server
+app.post("/api/people", express.json(), async (req: Request, res: Response) => {
+  try {
+    const backendRes = await fetch(`${backendUrl}/api/people`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req.body),
+    });
+    res.status(backendRes.status).type(backendRes.headers.get("content-type") ?? "application/json").send(await backendRes.text());
+  } catch {
+    res.status(502).json({ error: "Backend unavailable" });
+  }
 });
 
 const server = app.listen(port, "0.0.0.0", () => {
